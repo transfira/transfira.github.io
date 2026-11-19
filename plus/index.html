@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- Theme, set before anything paints. This has to be an inline, non-deferred
+         script at the very top of <head>: a deferred file would let the page paint in
+         the wrong theme and then correct it, which is a visible flash on every load. -->
+    <script>
+        (function () {
+            var t = 'light';
+            try { t = localStorage.getItem('theme-preference') || 'light'; } catch (e) { }
+            document.documentElement.setAttribute('data-theme', t);
+            // Also stamp the browser-chrome colour here rather than leaving it to the
+            // deferred switcher, so a page arriving dark never shows white chrome first.
+            document.addEventListener('DOMContentLoaded', function () {
+                var m = document.querySelector('meta[name="theme-color"]');
+                if (m) m.setAttribute('content', t === 'dark' ? '#000000' : '#ffffff');
+            });
+        })();
+    </script>
+
+    <meta charset="utf-8">
+    <meta name="description"
+        content="TransFIRA+ extends encoder-grounded recognizability to cross-camera face and body identification in video, calibrating saturated body scores into effective template weights.">
+    <meta name="author" content="Allen Tu, Kartik Narayan, Joshua Gleason, Jennifer Xu, Matthew Meyn, Tom Goldstein, Vishal M. Patel">
+    <meta name="keywords"
+        content="TransFIRA+, TransFIRA, Multimodal Video Identification, Sigmoid Calibration, Person Re-identification, Multimodal Fusion, ECHO-BID, Cross-Camera Identification, Face Image Quality Assessment, FIQA, Recognizability Prediction, Class Center Similarity, CCS, CCAS, Transfer Learning, Face Recognition, Body Recognition, Template Aggregation, Explainability, Embedding Geometry, Encoder-grounded, BRIAR, IJB-C, SemReID, Computer Vision, Biometrics, Deep Learning, UMD, Johns Hopkins, Tom Goldstein, Vishal Patel">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>TransFIRA+: Transfer Learning for Biometric Recognizability Assessment</title>
+
+    <!-- Canonical Link -->
+    <link rel="canonical" href="https://transfira.github.io/plus/">
+    <meta name="robots" content="index,follow">
+
+    <meta name="citation_title" content="TransFIRA+: Transfer Learning for Biometric Recognizability Assessment">
+    <meta name="citation_author" content="Allen Tu">
+    <meta name="citation_author" content="Kartik Narayan">
+    <meta name="citation_author" content="Joshua Gleason">
+    <meta name="citation_author" content="Jennifer Xu">
+    <meta name="citation_author" content="Matthew Meyn">
+    <meta name="citation_author" content="Tom Goldstein">
+    <meta name="citation_author" content="Vishal M. Patel">
+    <meta name="citation_arxiv_id" content="2611.23442">
+    <meta name="citation_publication_date" content="2026/11/17">
+    <meta name="citation_abstract_html_url" content="https://transfira.github.io/plus/">
+    <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2611.23442">
+    <meta name="citation_language" content="en">
+
+    <!-- Resource Hints. Only origins the page still contacts: the icon fonts and
+         Bulma are self-hosted now, and jQuery is gone entirely. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="dns-prefetch" href="https://www.googletagmanager.com">
+
+    <!-- Open Graph Tags -->
+    <meta property="og:title" content="TransFIRA+: Transfer Learning for Biometric Recognizability Assessment">
+    <meta property="og:description"
+        content="TransFIRA+ extends encoder-grounded recognizability to cross-camera face and body identification in video, calibrating saturated body scores into effective template weights.">
+    <meta property="og:url" content="https://transfira.github.io/plus/">
+    <meta property="og:image" content="https://transfira.github.io/static/images/teaser_card.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt"
+        content="TransFIRA overview diagram: a frozen pretrained encoder embeds training images and compares each embedding to the class centers to derive CCS and CCAS recognizability scores, which supervise a lightweight recognizability prediction head on a fine-tuned copy of the encoder; at right, example BRIAR Protocol 3.1 faces with their CCS and NNCCS values and a histogram of the CCS and NNCCS cosine-similarity distributions.">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="TransFIRA">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter Card Tags -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="TransFIRA+: Transfer Learning for Biometric Recognizability Assessment">
+    <meta name="twitter:description"
+        content="TransFIRA+ extends encoder-grounded recognizability to cross-camera face and body identification in video, calibrating saturated body scores into effective template weights.">
+    <meta name="twitter:image" content="https://transfira.github.io/static/images/teaser_card.jpg">
+    <meta name="twitter:image:alt"
+        content="TransFIRA overview diagram: a frozen pretrained encoder embeds training images and compares each embedding to the class centers to derive CCS and CCAS recognizability scores, which supervise a lightweight recognizability prediction head on a fine-tuned copy of the encoder; at right, example BRIAR Protocol 3.1 faces with their CCS and NNCCS values and a histogram of the CCS and NNCCS cosine-similarity distributions.">
+    <meta name="twitter:url" content="https://transfira.github.io/plus/">
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "ScholarlyArticle",
+      "@id": "https://transfira.github.io/plus/#article",
+      "headline": "TransFIRA+: Transfer Learning for Biometric Recognizability Assessment",
+      "author": [
+        {
+          "@type": "Person",
+          "@id": "https://tuallen.github.io/#person",
+          "name": "Allen Tu",
+          "url": "https://tuallen.github.io",
+          "affiliation": [
+            {
+              "@type": "Organization",
+              "name": "Systems and Technology Research"
+            },
+            {
+              "@type": "CollegeOrUniversity",
+              "name": "University of Maryland, College Park"
+            }
+          ]
+        },
+        {
+          "@type": "Person",
+          "name": "Kartik Narayan",
+          "url": "https://kartik-3004.github.io/portfolio/",
+          "affiliation": {
+            "@type": "CollegeOrUniversity",
+            "name": "Johns Hopkins University"
+          }
+        },
+        {
+          "@type": "Person",
+          "name": "Joshua Gleason",
+          "url": "https://scholar.google.com/citations?user=FUchtr4AAAAJ",
+          "affiliation": {
+            "@type": "Organization",
+            "name": "Systems and Technology Research"
+          }
+        },
+        {
+          "@type": "Person",
+          "name": "Jennifer Xu",
+          "url": "https://scholar.google.com/citations?user=iFy2JdkAAAAJ",
+          "affiliation": {
+            "@type": "Organization",
+            "name": "Systems and Technology Research"
+          }
+        },
+        {
+          "@type": "Person",
+          "name": "Matthew Meyn",
+          "url": "https://www.linkedin.com/in/matthew-meyn-579784157",
+          "affiliation": {
+            "@type": "Organization",
+            "name": "Systems and Technology Research"
+          }
+        },
+        {
+          "@type": "Person",
+          "name": "Tom Goldstein",
+          "url": "https://www.cs.umd.edu/~tomg/",
+          "affiliation": {
+            "@type": "CollegeOrUniversity",
+            "name": "University of Maryland, College Park"
+          }
+        },
+        {
+          "@type": "Person",
+          "name": "Vishal M. Patel",
+          "url": "https://engineering.jhu.edu/faculty/vishal-patel/",
+          "affiliation": {
+            "@type": "CollegeOrUniversity",
+            "name": "Johns Hopkins University"
+          }
+        }
+      ],
+      "description": "TransFIRA+ extends encoder-grounded recognizability to cross-camera face and body identification in video, calibrating saturated body scores into effective template weights.",
+      "image": "https://transfira.github.io/static/images/teaser_card.jpg",
+      "datePublished": "2026-11-17",
+      "identifier": [{"@type": "PropertyValue", "propertyID": "arXiv", "value": "2611.23442"}],
+      "sameAs": "https://arxiv.org/abs/2611.23442",
+      "isBasedOn": {"@id": "https://transfira.github.io/#article"},
+      "inLanguage": "en",
+      "keywords": "TransFIRA+, TransFIRA, Multimodal Video Identification, Sigmoid Calibration, Person Re-identification, Multimodal Fusion, ECHO-BID, Cross-Camera Identification, Face Image Quality Assessment, FIQA, Recognizability Prediction, Class Center Similarity, CCS, CCAS, Transfer Learning, Face Recognition, Body Recognition, Template Aggregation, Explainability, Embedding Geometry, Encoder-grounded, BRIAR, IJB-C, SemReID, Computer Vision, Biometrics, Deep Learning, UMD, Johns Hopkins, Tom Goldstein, Vishal Patel",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://transfira.github.io/plus/"
+      },
+      "url": "https://transfira.github.io/plus/"
+    }
+    </script>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-CF4D7TMLZE"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+
+        gtag('config', 'G-CF4D7TMLZE');
+    </script>
+
+    <!-- Fonts. Noto Sans is self-hosted (see tools/build-webfonts.sh); Google Sans
+         is proprietary, so it stays on Google's CDN but is loaded without
+         blocking the first paint. -->
+    <link rel="preload" href="../static/webfonts/noto-sans-latin.woff2?v=2026.11.18" as="font"
+        type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../static/css/noto-sans.css?v=2026.11.18">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Google+Sans&display=swap"
+        media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Google+Sans&display=swap">
+    </noscript>
+
+    <link rel="stylesheet" href="../static/css/bulma.min.css?v=2026.11.18">
+    <link rel="stylesheet" href="../static/css/theme.css?v=2026.11.18">
+    <link rel="stylesheet" href="../static/css/rhythm.css?v=2026.11.18">
+    <link rel="stylesheet" href="../static/css/icons.css?v=2026.11.18">
+    <link rel="stylesheet" href="../static/css/pdf-modal.css?v=2026.11.18">
+    <link rel="stylesheet" href="../static/css/index.css?v=2026.11.18">
+    <link rel="stylesheet" href="../static/css/slideshow.css?v=2026.11.18">
+    <link rel="stylesheet" href="../static/css/interactions.css?v=2026.11.18">
+    <link rel="icon" href="../static/images/favicon.svg?v=2026.11.18" type="image/svg+xml">
+    <link rel="icon" href="../static/images/favicon.png?v=2026.11.18" type="image/png" sizes="32x32">
+    <link rel="icon" href="../static/images/favicon.ico?v=2026.11.18" sizes="any">
+    <link rel="apple-touch-icon" href="../static/images/favicon.png?v=2026.11.18">
+
+    <script defer src="../static/js/script.js?v=2026.11.18"></script>
+    <script defer src="../static/js/slideshow.js?v=2026.11.18"></script>
+    <script defer src="../static/js/pdf-modal.js?v=2026.11.18"></script>
+    <script defer src="../static/js/theme-switcher.js?v=2026.11.18"></script>
+    <script defer src="../static/js/math-fit.js?v=2026.11.18"></script>
+    <!-- tex-chtml, not tex-mml-chtml: the -mml- bundle adds a MathML *input*
+         processor and there is no <math> markup on this page, so it was dead
+         weight. Same CHTML output, so equations render identically. The config
+         must precede the script tag. -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['\\(', '\\)']],
+                displayMath: [['\\[', '\\]'], ['$$', '$$']]
+            },
+            options: {
+                // Nothing on these pages needs the right-click menu, and skipping it
+                // avoids building its DOM on every typeset.
+                enableMenu: false
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+</head>
+
+<body>
+    <nav class="paper-nav" aria-label="Papers">
+        <a class="plain-link" href="/">TransFIRA (FG 2026)</a>
+        <a class="plain-link" href="/plus/" aria-current="page">TransFIRA+</a>
+    </nav>
+    <main>
+        <section class="hero">
+            <div class="hero-body">
+                <div class="container is-max-desktop">
+                    <div class="columns is-centered">
+                        <div class="column has-text-centered">
+                            <h1 class="title is-1 publication-title">TransFIRA+: Transfer Learning&nbsp;for <br class="title-break">Biometric Recognizability Assessment</h1>
+                            <div class="is-size-3 publication-venue">Extended version of <a class="plain-link" href="/">TransFIRA (FG 2026)</a></div>
+                            <div class="is-size-5 publication-authors">
+                                <span class="author-block">
+                                    <a href="https://tuallen.github.io" target="_blank" rel="noopener noreferrer">Allen
+                                        Tu</a><sup>1,2</sup>,</span>
+                                <span class="author-block">
+                                    <a href="https://kartik-3004.github.io/portfolio/" target="_blank"
+                                        rel="noopener noreferrer">Kartik
+                                        Narayan</a><sup>3</sup>,</span>
+                                <span class="author-block">
+                                    <a href="https://scholar.google.com/citations?user=FUchtr4AAAAJ" target="_blank"
+                                        rel="noopener noreferrer">Joshua
+                                        Gleason</a><sup>1</sup>,</span>
+                                <span class="author-block">
+                                    <a href="https://scholar.google.com/citations?user=iFy2JdkAAAAJ" target="_blank"
+                                        rel="noopener noreferrer">Jennifer
+                                        Xu</a><sup>1</sup>, </span><br class="author-break">
+                                <span class="author-block">
+                                    <a href="https://www.linkedin.com/in/matthew-meyn-579784157" target="_blank"
+                                        rel="noopener noreferrer">Matthew
+                                        Meyn</a><sup>1</sup>, </span>
+                                <span class="author-block">
+                                    <a href="https://www.cs.umd.edu/~tomg/" target="_blank" rel="noopener noreferrer">Tom
+                                        Goldstein</a><sup>2</sup>,</span>
+                                <span class="author-block">
+                                    <a href="https://engineering.jhu.edu/faculty/vishal-patel/" target="_blank"
+                                        rel="noopener noreferrer">Vishal M.
+                                        Patel</a><sup>3</sup></span>
+                            </div>
+
+                            <div class="is-size-5 publication-authors">
+                                <span class="author-block"><sup>1</sup><a class="plain-link" href="https://str.us/" target="_blank" rel="noopener noreferrer">Systems and Technology Research</a>,</span>
+                                <span class="author-block"><sup>2</sup><a class="plain-link" href="https://www.umiacs.umd.edu/" target="_blank" rel="noopener noreferrer">University of Maryland, College Park</a>,</span>
+                                <span class="author-block"><sup>3</sup><a class="plain-link" href="https://engineering.jhu.edu/" target="_blank" rel="noopener noreferrer">Johns Hopkins University</a></span>
+                            </div>
+
+                            <div class="column has-text-centered">
+                                <div class="publication-links">
+                                    <span class="link-block">
+                                        <a href="https://arxiv.org/pdf/2611.23442" target="_blank" rel="noopener noreferrer"
+                                            title="TransFIRA+: Transfer Learning for Biometric Recognizability Assessment"
+                                            class="external-link button is-normal is-rounded is-dark">
+                                            <span class="icon">
+                                                <i class="fas fa-file-pdf"></i>
+                                            </span>
+                                            <span>Paper</span>
+                                        </a>
+                                    </span>
+                                    <span class="link-block">
+                                        <a href="https://arxiv.org/abs/2611.23442" target="_blank" rel="noopener noreferrer"
+                                            class="external-link button is-normal is-rounded is-dark">
+                                            <span class="icon">
+                                                <i class="ai ai-arxiv"></i>
+                                            </span>
+                                            <span>arXiv</span>
+                                        </a>
+                                    </span>
+                                    <span class="link-block">
+                                        <a href="https://github.com/tuallen/transfira" target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="external-link button is-normal is-rounded is-dark">
+                                            <span class="icon">
+                                                <i class="fab fa-github"></i>
+                                            </span>
+                                            <span>Code</span>
+                                        </a>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="hero teaser">
+            <div class="container is-max-desktop">
+                <div class="hero-body">
+                    <picture>
+                        <source srcset="../static/images/teaser.webp?v=2026.11.18" type="image/webp">
+                        <img width="4000" height="2000" class="teaser-figure" src="../static/images/teaser.png?v=2026.11.18"
+                            alt="TransFIRA overview: a frozen pretrained encoder embeds training images and compares each embedding to the class centers to derive its CCS and CCAS recognizability scores, which supervise a lightweight recognizability prediction head on a fine-tuned copy of the encoder; at right, example BRIAR Protocol 3.1 faces labeled with their CCS and NNCCS values and a histogram of the CCS and NNCCS cosine-similarity distributions."
+                            fetchpriority="high" style="width:100%;height:auto;">
+                    </picture>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="abstract">
+            <div class="container is-max-desktop">
+                <div class="columns is-centered has-text-centered">
+                    <div class="column is-four-fifths">
+                        <h2 class="title is-3">Abstract</h2>
+                        <div class="content has-text-justified">
+                            <p>
+                                Biometric recognition in surveillance, video, and web imagery must contend with extreme
+                                variation in pose, blur, illumination, occlusion, and distance, where visual quality metrics
+                                fail to predict whether inputs are recognizable to the deployed encoder. Existing face image
+                                quality assessment methods rely on visual heuristics, curated annotations, or costly
+                                generative pipelines, leaving their predictions detached from the encoder’s decision
+                                geometry.
+                            </p>
+                            <p>
+                                We introduce TransFIRA, a lightweight framework that grounds recognizability
+                                directly in embedding space. TransFIRA derives class-center similarity (CCS) and
+                                class-center angular separation (CCAS) from a pretrained encoder’s embeddings and learns to
+                                predict them from images without quality annotations. Using predicted CCS for template
+                                weighting and \( CCAS > 0 \) as a natural filtering threshold yields state-of-the-art face
+                                verification performance on BRIAR, raising TAR at \( 10^{-6} \) FMR from 0.085 with uniform
+                                averaging to 0.598. The predicted scores also reveal how image degradations affect
+                                encoder-specific recognizability.
+                            </p>
+                            <p>
+                                TransFIRA+ extends this framework to cross-camera multimodal person identification in
+                                untrimmed surveillance video. In this setting, body recognizability scores saturate within a
+                                narrow range, making direct weighting effectively uniform. We introduce a post-hoc sigmoid
+                                calibration that transforms these saturated scores into informative weights without
+                                retraining. After calibration, the BRIAR-trained TransFIRA predictor improves fused face and
+                                body identification on two unseen multi-camera datasets, outperforming detector-confidence
+                                weighting and uncalibrated CCS-rank weighting. Together, TransFIRA and TransFIRA+ demonstrate
+                                that encoder-grounded recognizability generalizes across biometric modalities and
+                                recognition settings.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section results-section" id="method">
+            <div class="container is-max-desktop">
+                <div class="columns is-centered">
+                    <div class="column is-four-fifths has-text-centered">
+                        <h2 class="title is-3">Method</h2>
+
+                        <div class="content has-text-justified">
+                            <p>
+                                <strong>TransFIRA+</strong> builds on <a href="/#method">TransFIRA</a>, which predicts
+                                <em>recognizability</em>, the likelihood that a deployed encoder will correctly identify
+                                an image, directly from that encoder’s embedding geometry.
+                            </p>
+
+                            <h3 class="title is-4 has-text-centered">Image Recognizability for Template Aggregation</h3>
+                            <p>
+                                For each image \(x_i\) with embedding \(z_i\),
+                                <b>class-center similarity (CCS)</b> is the cosine similarity to the center
+                                \(\mu_{y_i}\) of its own identity, and <b>NNCCS</b> is the similarity to the nearest
+                                competing center. Their difference defines <b>class-center angular separation
+                                (CCAS)</b>:
+                            </p>
+                            <p class="has-text-centered">
+                                \( CCS_{x_i} = \cos(z_i, \mu_{y_i}), \quad NNCCS_{x_i} = \max_{\,j \neq y_i} \cos(z_i, \mu_j), \quad CCAS_{x_i} = CCS_{x_i} - NNCCS_{x_i} \).
+                            </p>
+                            <p>
+                                These labels come from the frozen encoder without quality annotations, and a lightweight
+                                head finetuned with the backbone learns to predict them from images. The predicted scores
+                                then guide template aggregation through two complementary steps:
+                            </p>
+                            <ul>
+                                <li>
+                                    <b>Filtering:</b> Images with predicted \( CCAS > 0 \) are retained, ensuring that
+                                    only frames confidently recognized by the encoder contribute to the template.
+                                </li>
+                                <li>
+                                    <b>Weighting:</b> Each remaining embedding is weighted by its predicted CCS before
+                                    averaging, emphasizing compact, reliable samples most representative of the class.
+                                </li>
+                            </ul>
+
+                            <h3 class="title is-4 has-text-centered">Calibrated Recognizability Weights</h3>
+                            <p>
+                                On body imagery, raw CCS concentrates near one, so normalized template weights are almost
+                                uniform. TransFIRA+ fits a monotone logistic map on the training identities, labeling CCS
+                                values one and NNCCS values zero:
+                            </p>
+                            <p class="has-text-centered">
+                                \( g(s) = \operatorname{sigmoid}\!\left(\alpha \, \frac{s - \mu_s}{\sigma_s} + \beta\right), \quad \alpha \geq 0. \)
+                            </p>
+                            <p>
+                                The map preserves the predicted ranking and spreads saturated scores across \([0, 1]\),
+                                turning them into informative aggregation weights without retraining the predictor.
+                            </p>
+                            <figure>
+                                <picture>
+                                    <source srcset="../static/images/plus_sigmoid_calibration.webp?v=2026.11.18" type="image/webp">
+                                    <img width="1939" height="810" src="../static/images/plus_sigmoid_calibration.png?v=2026.11.18"
+                                        alt="Histograms of BRIAR body CCS and NNCCS before and after sigmoid calibration: raw similarities concentrate near one, while calibrated CCS moves toward one and NNCCS toward zero."
+                                        loading="lazy" class="figure-column">
+                                </picture>
+                                <figcaption class="has-text-justified">
+                                    <b>Sigmoid calibration of BRIAR body recognizability with a SemReID encoder trained on
+                                        the same dataset.</b> Left: raw CCS and NNCCS concentrate near one (mean 0.97),
+                                    making direct weighting effectively uniform.<br class="desktop-break"> Right: calibration maps CCS toward one
+                                    and NNCCS toward zero, spreading the similarities across \([0, 1]\).
+                                </figcaption>
+                            </figure>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section results-section" id="results">
+            <div class="container is-max-desktop">
+                <div class="columns is-centered has-text-centered">
+                    <div class="column is-four-fifths">
+                        <h2 class="title is-3">Results</h2>
+                        <div class="content has-text-justified">
+                            <p>
+                                <a href="/#results">TransFIRA</a> filters frames at \( CCAS > 0 \) and weights the rest
+                                by predicted CCS, achieving state-of-the-art face verification on BRIAR and IJB-C while
+                                also improving body verification.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="container results-carousel-container">
+                <div class="slideshow slideshow-plus" tabindex="0" aria-label="TransFIRA results">
+                    <div class="slideshow-viewport">
+                        <div class="slideshow-track">
+                            <div class="slideshow-slide">
+                                <picture>
+                                    <source srcset="../static/images/roc_combined.webp?v=2026.11.18" type="image/webp">
+                                    <img width="8435" height="5194" src="../static/images/roc_combined.png?v=2026.11.18"
+                                        alt="Overall ROC analysis. Top: template-level ROC comparisons across IQA methods. Bottom: ablation of CCAS-based filtering and CCS-based weighting."
+                                        loading="lazy" decoding="async">
+                                </picture>
+                                <p class="slide-caption"><strong>Overall ROC analysis.</strong> Top: template-level ROC
+                                    comparisons with the strongest variant of each IQA method. Bottom: individual and
+                                    combined effects of CCAS-based filtering and CCS-based weighting.</p>
+                            </div>
+                            <div class="slideshow-slide">
+                                <picture>
+                                    <source srcset="../static/images/tar_results.webp?v=2026.11.18" type="image/webp">
+                                    <img width="2110" height="950" src="../static/images/tar_results.png?v=2026.11.18"
+                                        alt="Table of overall ROC performance: TAR at fixed FMRs for BRIAR Protocol 3.1 and IJB-C, comparing our CCAS filter and filter-plus-weight variants against FIQA-weighted and uniform-aggregation baselines."
+                                        loading="lazy" decoding="async">
+                                </picture>
+                                <p class="slide-caption"><strong>Face template verification.</strong> TAR at fixed FMRs
+                                    against FIQA-weighted and uniform aggregation.</p>
+                            </div>
+                            <div class="slideshow-slide">
+                                <picture>
+                                    <source srcset="../static/images/erc_auc_results.webp?v=2026.11.18" type="image/webp">
+                                    <img width="2110" height="700" src="../static/images/erc_auc_results.png?v=2026.11.18"
+                                        alt="Table of image-level Spearman correlation and FNMR-ERC AUC at fixed FMRs on BRIAR Protocol 3.1 and IJB-C for each FIQA method and ours."
+                                        loading="lazy" decoding="async">
+                                </picture>
+                                <p class="slide-caption"><strong>Image-level recognizability.</strong> Spearman
+                                    correlation with true recognizability and FNMR–ERC AUC at fixed FMRs.</p>
+                            </div>
+                            <div class="slideshow-slide">
+                                <picture>
+                                    <source srcset="../static/images/body_results.webp?v=2026.11.18" type="image/webp">
+                                    <img width="1010" height="240" src="../static/images/body_results.png?v=2026.11.18"
+                                        alt="Table of TAR at fixed FMRs for body recognition on BRIAR Protocol 3.1 using the SemReID encoder."
+                                        loading="lazy" decoding="async">
+                                </picture>
+                                <p class="slide-caption"><strong>Body template verification.</strong> TAR at fixed FMRs on
+                                    BRIAR Protocol 3.1 with a SemReID body encoder.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="slideshow-controls">
+                        <button type="button" class="slideshow-prev" aria-label="Previous result">
+                            <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false">
+                                <path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7" />
+                            </svg>
+                        </button>
+                        <button type="button" class="slideshow-next" aria-label="Next result">
+                            <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false">
+                                <path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="slideshow-status" aria-live="polite"></div>
+                </div>
+            </div>
+
+            <div class="container is-max-desktop">
+                <div class="columns is-centered has-text-centered">
+                    <div class="column is-four-fifths">
+                        <div class="content has-text-justified">
+                            <h3 class="title is-4 has-text-centered">Multimodal Video Identification</h3>
+                            <p>
+                                We evaluate cross-camera person identification in untrimmed security video on two
+                                nonpublic IARPA VideoLINCS datasets, DS0001 and VL-MEVID. The body recognizability
+                                predictor is trained only on BRIAR and applied without adaptation; face templates and
+                                fusion parameters are held fixed, so only body frame weighting and filtering vary.
+                            </p>
+                            <figure>
+                                <picture>
+                                    <source srcset="../static/images/plus_video_results.webp?v=2026.11.18" type="image/webp">
+                                    <img width="1378" height="985" src="../static/images/plus_video_results.png?v=2026.11.18"
+                                        alt="Table of body-only and fused mAP, fused Rank-1, and positive coverage on DS0001 and VL-MEVID for each body weighting under no filter, a matched confidence filter, and the CCAS greater than zero filter; calibrated CCS gives the best body and fused mAP on both datasets."
+                                        loading="lazy" class="figure-column">
+                                </picture>
+                                <figcaption class="has-text-justified">
+                                    <b>Multimodal video identification with ECHO-BID.</b> Results report body-only and
+                                    fused mAP, fused Rank-1 (R1), and positive coverage (Cov.) as percentages. Only body
+                                    filtering and weighting vary; face templates and fusion parameters remain fixed. The
+                                    confidence filter matches the development-set retention of \( CCAS > 0 \).
+                                </figcaption>
+                            </figure>
+
+                            <h3 class="title is-4 has-text-centered">Encoder-Grounded Explainability</h3>
+                            <p>
+                                Because prediction needs no ground-truth labels, the scores explain how unseen images
+                                appear to the deployed encoder. Degrading images and rescoring them measures how each
+                                degradation affects encoder-specific recognizability. Low-scoring samples can be
+                                flagged for recapture or used as hard training examples, and scores aggregated by
+                                camera or capture condition show where the encoder struggles.
+                            </p>
+                            <figure>
+                                <picture>
+                                    <source srcset="../static/images/plus_blur_examples.webp?v=2026.11.18" type="image/webp">
+                                    <img width="1778" height="561" src="../static/images/plus_blur_examples.png?v=2026.11.18"
+                                        alt="An IJB-C face at four blur levels with ground-truth and predicted CCS and CCAS under each image."
+                                        loading="lazy" class="figure-full">
+                                </picture>
+                                <figcaption class="has-text-justified">
+                                    <b>Recognizability under Gaussian blur with ArcFace on IJB-C.</b> Light blur leaves
+                                    recognizability essentially unchanged, while moderate and heavy blur reduce it
+                                    sharply, and predicted CCS and CCAS track the ground truth at every level.
+                                </figcaption>
+                            </figure>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="BibTeX">
+            <div class="container is-max-desktop content">
+                <h2 class="title is-3">BibTeX</h2>
+                <p class="bibtex-lead">
+                    TransFIRA+ is an extended version of <a href="/">TransFIRA (FG 2026)</a>. If you find this work
+                    useful, please cite both papers.
+                </p>
+                <div class="bibtex-container">
+                    <button class="copy-code-btn" aria-label="Copy TransFIRA+ BibTeX to clipboard">
+                        <i class="fa fa-copy"></i>
+                    </button>
+                    <pre><code>@article{Tu2026TransFIRAPlus,
+    author  = {Tu, Allen and Narayan, Kartik and Gleason, Joshua and Xu, Jennifer and Meyn, Matthew and Goldstein, Tom and Patel, Vishal M.},
+    title   = {TransFIRA+: Transfer Learning for Biometric Recognizability Assessment},
+    journal = {arXiv preprint arXiv:2611.23442},
+    year    = {2026},
+    url     = {https://transfira.github.io/plus}
+}</code></pre>
+                </div>
+                <div class="bibtex-container">
+                    <button class="copy-code-btn" aria-label="Copy TransFIRA BibTeX to clipboard">
+                        <i class="fa fa-copy"></i>
+                    </button>
+                    <pre><code id="bibtex-content">@InProceedings{Tu2026TransFIRA,
+    author    = {Tu, Allen and Narayan, Kartik and Gleason, Joshua and Xu, Jennifer and Meyn, Matthew and Goldstein, Tom and Patel, Vishal M.},
+    title     = {TransFIRA: Transfer Learning for Face Image Recognizability Assessment},
+    booktitle = {Proceedings of the IEEE 20th International Conference on Automatic Face and Gesture Recognition (FG)},
+    month     = {May},
+    year      = {2026},
+    pages     = {1-9},
+    doi       = {10.1109/FG67764.2026.11556959},
+    url       = {https://transfira.github.io/}
+}</code></pre>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer class="footer">
+        <div class="container">
+            <div class="content has-text-centered">
+                <a class="icon-link" href="https://arxiv.org/pdf/2611.23442" target="_blank" rel="noopener noreferrer"
+                    title="TransFIRA+: Transfer Learning for Biometric Recognizability Assessment"
+                    aria-label="Paper PDF on arXiv">
+                    <i class="fas fa-file-pdf" aria-hidden="true"></i>
+                </a>
+                <a class="icon-link" href="https://arxiv.org/abs/2611.23442" target="_blank" rel="noopener noreferrer"
+                    aria-label="arXiv abstract page">
+                    <i class="ai ai-arxiv" aria-hidden="true"></i>
+                </a>
+                <a class="icon-link" href="https://github.com/tuallen/transfira" target="_blank"
+                    rel="noopener noreferrer" aria-label="Code on GitHub">
+                    <i class="fab fa-github" aria-hidden="true"></i>
+                </a>
+            </div>
+            <nav class="paper-nav footer-nav" aria-label="Papers">
+                <a class="plain-link" href="/">TransFIRA (FG 2026)</a>
+                <a class="plain-link" aria-current="page" href="/plus/">TransFIRA+</a>
+            </nav>
+            <div class="columns is-centered">
+                <div class="column is-8">
+                    <div class="content">
+                        <p>
+                            This research is based upon work supported in part by the Office of the Director of National
+                            Intelligence (ODNI), Intelligence Advanced Research Projects Activity (IARPA), via
+                            IARPA R&amp;D Contracts No. 2022-21102100005 and No. 56000026C0026. The views and conclusions contained herein are those of the authors and
+                            should not be interpreted as necessarily representing the official policies, either
+                            expressed or implied, of ODNI, IARPA, or the U.S. Government. The US Government is
+                            authorized to reproduce and distribute reprints for governmental purposes notwithstanding
+                            any copyright annotation therein.
+                        </p>
+                    </div>
+                    <!-- Colophon. Copyright, theme toggle and source link on one line, in
+                         the manner of tuallen.github.io. The template credit that used to
+                         sit here now lives in the repository README, which the source icon
+                         links to — see the Credits section there. -->
+                    <div class="content has-text-centered colophon">
+                        <p>
+                            &copy; 2026 <a class="plain-link" href="https://str.us/" target="_blank" rel="noopener noreferrer">STR<sup>®</sup></a>
+                            <span class="colophon-marks">
+                                &middot;
+                                <!-- A <button> rather than an <a>: it performs an action on this
+                                     page instead of going anywhere, so it belongs in the tab
+                                     order as a button and needs no href. The sun and moon are
+                                     stacked inside a one-em window and slide past each other on
+                                     hover. -->
+                                <button type="button" class="colophon-toggle" id="theme-toggle"
+                                    aria-label="Switch to dark mode" aria-pressed="false">
+                                    <span class="theme-icon-wrap">
+                                        <i class="fas fa-sun theme-icon theme-icon-sun" aria-hidden="true"></i>
+                                        <i class="fas fa-moon theme-icon theme-icon-moon" aria-hidden="true"></i>
+                                    </span>
+                                </button>
+                                &middot;
+                                <a href="https://github.com/transfira/transfira.github.io" target="_blank"
+                                    rel="noopener noreferrer" aria-label="Website source code">
+                                    <i class="fas fa-code" aria-hidden="true"></i>
+                                </a>
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

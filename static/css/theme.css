@@ -340,7 +340,8 @@ code {
 [data-theme="dark"] .paper-figure,
 [data-theme="dark"] .table-iv-image,
 [data-theme="dark"] .figure-centered img,
-[data-theme="dark"] .figure-full {
+[data-theme="dark"] .figure-full,
+[data-theme="dark"] .figure-column {
   background: #ffffff;
   padding: 0.75rem;
   border-radius: 8px;
@@ -532,6 +533,7 @@ code {
 .theme-anim .paper-figure,
 .theme-anim .table-iv-image,
 .theme-anim .figure-full,
+.theme-anim .figure-column,
 .theme-anim .figure-centered img,
 .theme-anim #teaser,
 .theme-anim .publication-video,

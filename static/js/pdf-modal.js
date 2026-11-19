@@ -122,8 +122,8 @@ function _getOrCreateOverlay() {
     <div class="pdf-toolbar">
       <div class="pdf-toolbar-left">
         <a href="#" onclick="closePDF(event)" class="pdf-logo-close" aria-label="Close">
-          <img src="./static/images/favicon.svg" alt="" class="logo-desktop" style="height:22px;width:auto;">
-          <img src="./static/images/favicon.svg" alt="" class="logo-mobile" style="height:26px;width:auto;">
+          <img src="/static/images/favicon.svg" alt="" class="logo-desktop" style="height:22px;width:auto;">
+          <img src="/static/images/favicon.svg" alt="" class="logo-mobile" style="height:26px;width:auto;">
         </a>
         <div class="pdf-title" id="pdfTitle"></div>
       </div>
